@@ -1,0 +1,75 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.signal import correlate
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define a frequencia de amostragem e o intervalo de tempo
+frequencia_amostragem = 16000
+tempo = np.linspace(0, 0.05, int(frequencia_amostragem * 0.05), endpoint=False)
+
+# Define a frequencia fundamental real da voz
+frequencia_fundamental = 160.0
+
+# Cria um sinal de voz com frequencia fundamental e seus harmonicos
+voz = (
+    np.sin(2 * np.pi * frequencia_fundamental * tempo) +
+    0.6 * np.sin(2 * np.pi * 2 * frequencia_fundamental * tempo) +
+    0.4 * np.sin(2 * np.pi * 3 * frequencia_fundamental * tempo) +
+    0.3 * np.random.randn(len(tempo))
+)
+
+# Calcula a autocorrelacao do sinal de voz
+autocorrelacao = correlate(voz, voz, mode='full')
+
+# Mantem apenas a parte positiva da autocorrelacao
+autocorrelacao = autocorrelacao[len(autocorrelacao) // 2:]
+
+# Define o intervalo de atrasos utilizado na busca da frequencia
+atraso_minimo = int(frequencia_amostragem / 400)
+atraso_maximo = int(frequencia_amostragem / 80)
+
+# Procura o maior pico dentro do intervalo definido
+atraso_pico = atraso_minimo + np.argmax(
+    autocorrelacao[atraso_minimo:atraso_maximo]
+)
+
+# Estima a frequencia fundamental a partir do atraso encontrado
+frequencia_estimada = frequencia_amostragem / atraso_pico
+
+# Cria dois graficos para apresentar os resultados
+fig, graficos = plt.subplots(2, 1)
+
+fig.suptitle(
+    f"Aula 02 - Exp. 3: Pitch "
+    f"Real={frequencia_fundamental} Hz | "
+    f"Estimado={frequencia_estimada:.1f} Hz"
+)
+
+# Primeiro grafico: mostra o sinal de voz com ruido
+graficos[0].plot(tempo * 1000, voz, color='steelblue')
+graficos[0].set_title("Sinal de Voz Ruidoso")
+graficos[0].set_xlabel("Tempo (ms)")
+
+# Segundo grafico: mostra o resultado da autocorrelacao
+graficos[1].plot(autocorrelacao[:400], color='purple')
+
+# Destaca o ponto utilizado para estimar a frequencia
+graficos[1].axvline(
+    atraso_pico,
+    color='red',
+    linestyle='--',
+    label=f"Pico em k={atraso_pico}"
+)
+
+graficos[1].set_title("Autocorrelacao")
+graficos[1].set_xlabel("Atraso k (amostras)")
+graficos[1].legend()
+
+# Organiza e apresenta os graficos
+plt.tight_layout()
+plt.show()
+

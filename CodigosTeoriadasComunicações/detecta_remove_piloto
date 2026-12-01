@@ -1,0 +1,67 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.signal import correlate
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define o tamanho total do sinal recebido
+tamanho_sinal = 1000
+
+# Cria o sinal piloto que sera usado como referencia
+piloto = 2.0 * np.cos(2 * np.pi * 0.1 * np.arange(100))
+
+# Define o atraso real em que o sinal piloto sera inserido
+atraso_real = 300
+
+# Gera um sinal inicial com ruido aleatorio
+sinal_recebido = 0.3 * np.random.randn(tamanho_sinal)
+
+# Insere o sinal piloto na posicao definida
+sinal_recebido[atraso_real:atraso_real + len(piloto)] += piloto
+
+# Adiciona outro sinal para simular uma interferencia
+sinal_recebido[450:750] += np.sign(
+    np.sin(2 * np.pi * 0.02 * np.arange(300))
+)
+
+# Compara o sinal recebido com o piloto usando correlacao cruzada
+correlacao = correlate(sinal_recebido, piloto, mode='valid')
+
+# Identifica a posicao onde o piloto aparece com maior semelhanca
+atraso_estimado = np.argmax(correlacao)
+
+# Cria uma copia do sinal para realizar a remocao do piloto
+sinal_sem_piloto = sinal_recebido.copy()
+
+# Remove o piloto da posicao em que ele foi identificado
+sinal_sem_piloto[
+    atraso_estimado:atraso_estimado + len(piloto)
+] -= piloto
+
+# Cria tres graficos para visualizar cada etapa do processo
+fig, graficos = plt.subplots(3, 1, figsize=(10, 8))
+
+fig.suptitle(
+    f"Aula 02 - Exp. 2: Piloto "
+    f"(Real={atraso_real}, Estimado={atraso_estimado})"
+)
+
+# Primeiro grafico: mostra o sinal recebido com ruido e interferencia
+graficos[0].plot(sinal_recebido, color='gray')
+graficos[0].set_title("1. Sinal Recebido")
+
+# Segundo grafico: mostra o resultado da correlacao cruzada
+graficos[1].plot(correlacao, color='darkred')
+graficos[1].set_title("2. Correlacao Cruzada")
+
+# Terceiro grafico: mostra o sinal depois da remocao do piloto
+graficos[2].plot(sinal_sem_piloto, color='green')
+graficos[2].set_title("3. Sinal Apos Remocao do Piloto")
+
+# Organiza os graficos e apresenta o resultado
+plt.tight_layout()
+plt.show()
+

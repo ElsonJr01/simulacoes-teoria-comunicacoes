@@ -1,0 +1,135 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.signal import butter, lfilter, hilbert
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define a frequencia de amostragem e o intervalo de tempo
+frequencia_amostragem = 100000
+tempo = np.linspace(0, 0.05, int(frequencia_amostragem * 0.05), endpoint=False)
+
+# Define os parametros do sinal FM
+frequencia_mensagem = 100
+frequencia_portadora = 5000
+sensibilidade_frequencia = 1500
+
+# Cria o sinal original que sera transmitido
+mensagem_original = np.cos(2 * np.pi * frequencia_mensagem * tempo)
+
+# Calcula a integral do sinal para gerar a modulacao FM
+integral_mensagem = np.cumsum(mensagem_original) / frequencia_amostragem
+
+# Gera o sinal modulado em frequencia (FM)
+sinal_fm = np.cos(
+    2 * np.pi * frequencia_portadora * tempo
+    + 2 * np.pi * sensibilidade_frequencia * integral_mensagem
+)
+
+# --------------------------------------------------
+# Demodulacao utilizando o discriminador de frequencias
+# --------------------------------------------------
+
+# Calcula a derivada do sinal FM
+derivada_sinal = np.diff(sinal_fm, prepend=sinal_fm[0]) * frequencia_amostragem
+
+# Identifica a envoltoria do sinal derivado
+envoltoria_sinal = np.abs(hilbert(derivada_sinal))
+
+# Recupera a mensagem original a partir da envoltoria
+mensagem_discriminador = (
+    envoltoria_sinal - np.mean(envoltoria_sinal)
+) / (2 * np.pi * sensibilidade_frequencia)
+
+# --------------------------------------------------
+# Demodulacao utilizando PLL (Phase-Locked Loop)
+# --------------------------------------------------
+
+# Cria um vetor para armazenar o sinal recuperado pelo PLL
+mensagem_pll = np.zeros_like(tempo)
+
+# Define as condicoes iniciais do oscilador
+fase_vco = 0.0
+
+# Define os ganhos do controlador
+ganho_proporcional = 0.15
+ganho_integral = 0.005
+
+# Inicializa o acumulador do erro
+acumulador_erro = 0.0
+
+# Percorre o sinal para realizar a demodulacao
+for amostra in range(len(tempo)):
+
+    # Gera o sinal de referencia do oscilador
+    saida_vco = -np.sin(
+        2 * np.pi * frequencia_portadora * tempo[amostra] + fase_vco
+    )
+
+    # Calcula o erro entre o sinal recebido e a referencia
+    erro_fase = sinal_fm[amostra] * saida_vco
+
+    # Atualiza o acumulador do erro
+    acumulador_erro += ganho_integral * erro_fase
+
+    # Calcula o sinal de controle do PLL
+    tensao_controle = (
+        ganho_proporcional * erro_fase + acumulador_erro
+    )
+
+    # Armazena o resultado da demodulacao
+    mensagem_pll[amostra] = tensao_controle
+
+    # Atualiza a fase do oscilador
+    fase_vco += 2 * np.pi * tensao_controle
+
+# --------------------------------------------------
+# Filtragem do sinal recuperado pelo PLL
+# --------------------------------------------------
+
+# Cria um filtro passa-baixas para reduzir componentes indesejadas
+coef_b, coef_a = butter(
+    N=4,
+    Wn=400 / (0.5 * frequencia_amostragem),
+    btype='low'
+)
+
+# Aplica o filtro ao sinal recuperado
+mensagem_pll_filtrada = lfilter(coef_b, coef_a, mensagem_pll)
+
+# Normaliza a amplitude do sinal para facilitar a comparacao
+mensagem_pll_filtrada = mensagem_pll_filtrada / np.max(
+    np.abs(mensagem_pll_filtrada[500:])
+)
+
+# --------------------------------------------------
+# Montagem dos graficos para comparar os resultados
+# --------------------------------------------------
+
+fig, graficos = plt.subplots(4, 1, figsize=(10, 9), sharex=True)
+
+fig.suptitle("Aula 06 - Demodulacao FM: Discriminador vs. PLL")
+
+# Primeiro grafico: mensagem original
+graficos[0].plot(tempo * 1000, mensagem_original, color='black')
+graficos[0].set_title("1. Mensagem Original m(t)")
+
+# Segundo grafico: sinal FM gerado
+graficos[1].plot(tempo[:1000] * 1000, sinal_fm[:1000], color='purple')
+graficos[1].set_title("2. Sinal FM (Primeiros 10 ms)")
+
+# Terceiro grafico: resultado da demodulacao pelo discriminador
+graficos[2].plot(tempo * 1000, mensagem_discriminador, color='darkorange')
+graficos[2].set_title("3. Discriminador de Frequencias")
+
+# Quarto grafico: resultado da demodulacao pelo PLL
+graficos[3].plot(tempo * 1000, mensagem_pll_filtrada, color='teal')
+graficos[3].set_title("4. PLL (Phase-Locked Loop)")
+graficos[3].set_xlabel("Tempo (ms)")
+
+# Organiza e apresenta todos os graficos
+plt.tight_layout()
+plt.show()
+

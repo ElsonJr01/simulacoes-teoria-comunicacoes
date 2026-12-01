@@ -1,0 +1,100 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define a frequencia de amostragem e o intervalo de tempo
+frequencia_amostragem = 8000
+tempo = np.linspace(0, 0.02, int(frequencia_amostragem * 0.02), endpoint=False)
+
+# Define a amplitude maxima do sinal
+amplitude_maxima = 1.0
+
+# Gera o sinal original com frequencia de 200 Hz
+sinal_original = amplitude_maxima * np.sin(2 * np.pi * 200 * tempo)
+
+# Define as quantidades de bits utilizadas na quantizacao
+quantidades_bits = [2, 4, 8]
+
+# Cria um grafico para cada quantidade de bits
+fig, graficos = plt.subplots(
+    len(quantidades_bits), 1, figsize=(10, 8), sharex=True
+)
+
+fig.suptitle("Aula 01 - Exp. 2: Quantizacao Uniforme e PSNR")
+
+# Percorre cada quantidade de bits para realizar a quantizacao
+for indice, quantidade_bits in enumerate(quantidades_bits):
+
+    # Calcula o numero total de niveis de quantizacao
+    niveis_quantizacao = 2 ** quantidade_bits
+
+    # Calcula o tamanho de cada intervalo de quantizacao
+    passo_quantizacao = (2 * amplitude_maxima) / niveis_quantizacao
+
+    # Converte os valores do sinal original para os niveis de quantizacao
+    sinal_quantizado = (
+        np.floor((sinal_original + amplitude_maxima) / passo_quantizacao)
+        * passo_quantizacao
+        - amplitude_maxima
+        + passo_quantizacao / 2
+    )
+
+    # Mantem os valores dentro dos limites permitidos
+    sinal_quantizado = np.clip(
+        sinal_quantizado,
+        -amplitude_maxima + passo_quantizacao / 2,
+        amplitude_maxima - passo_quantizacao / 2
+    )
+
+    # Calcula a diferenca entre o sinal original e o quantizado
+    erro_quantizacao = sinal_original - sinal_quantizado
+
+    # Calcula a potencia do erro de quantizacao
+    potencia_erro = np.mean(erro_quantizacao ** 2)
+
+    # Calcula o PSNR com base no erro encontrado
+    psnr_calculado = 10 * np.log10(
+        (amplitude_maxima ** 2) / potencia_erro
+    )
+
+    # Calcula o PSNR teorico para comparacao
+    psnr_teorico = 10 * np.log10(3 * (niveis_quantizacao ** 2))
+
+    # Mostra o sinal original no grafico
+    graficos[indice].plot(
+        tempo * 1000,
+        sinal_original,
+        label="Original",
+        color='lightgray',
+        linewidth=2
+    )
+
+    # Mostra o sinal quantizado em formato de degraus
+    graficos[indice].step(
+        tempo * 1000,
+        sinal_quantizado,
+        where='mid',
+        label=f"Quantizado ({quantidade_bits} bits, L={niveis_quantizacao})",
+        color='darkblue'
+    )
+
+    # Apresenta os resultados dos calculos no titulo
+    graficos[indice].set_title(
+        f"b = {quantidade_bits} bits (L = {niveis_quantizacao}) | "
+        f"PSNR: {psnr_calculado:.2f} dB | "
+        f"Teorica (3L²): {psnr_teorico:.2f} dB"
+    )
+
+    graficos[indice].set_ylabel("Amplitude (V)")
+    graficos[indice].legend(loc="upper right")
+
+# Define o nome do eixo horizontal
+graficos[-1].set_xlabel("Tempo (ms)")
+
+# Organiza e apresenta os graficos
+plt.tight_layout()
+plt.show()

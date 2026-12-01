@@ -1,0 +1,60 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.signal import butter, lfilter
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define a frequencia de amostragem e o intervalo de tempo
+frequencia_amostragem = 10000
+tempo = np.linspace(0, 0.05, int(frequencia_amostragem * 0.05), endpoint=False)
+
+# Cria o sinal original formado por duas frequencias diferentes
+sinal_original = (
+    1.0 * np.cos(2 * np.pi * 200 * tempo) +
+    0.5 * np.cos(2 * np.pi * 1000 * tempo)
+)
+
+# Configura um filtro passa-baixas para simular o comportamento do canal
+coef_b, coef_a = butter(
+    N=3,
+    Wn=500 / (0.5 * frequencia_amostragem),
+    btype='low'
+)
+
+# Aplica o filtro ao sinal original
+sinal_filtrado = lfilter(coef_b, coef_a, sinal_original)
+
+# Define a atenuacao que sera aplicada ao sinal
+fator_atenuacao = 0.6
+
+# Gera um ruido aleatorio para simular interferencias no canal
+ruido = 0.15 * np.random.randn(len(tempo))
+
+# Simula o sinal recebido apos passar pelo canal
+sinal_recebido = fator_atenuacao * sinal_filtrado + ruido
+
+# Cria dois graficos para comparar os sinais
+fig, graficos = plt.subplots(2, 1, sharex=True)
+
+fig.suptitle("Aula 01 - Exp. 1: Modificacoes Causadas pelo Canal")
+
+# Primeiro grafico: mostra o sinal original transmitido
+graficos[0].plot(tempo * 1000, sinal_original, color='blue')
+graficos[0].set_title("Sinal Original Transmitido x(t)")
+graficos[0].set_ylabel("Amplitude")
+
+# Segundo grafico: mostra o sinal depois de passar pelo canal
+graficos[1].plot(tempo * 1000, sinal_recebido, color='red')
+graficos[1].set_title(
+    "Sinal Recebido y(t) (Atenuado, Distorcido e com Ruido)"
+)
+graficos[1].set_xlabel("Tempo (ms)")
+graficos[1].set_ylabel("Amplitude")
+
+# Organiza e apresenta os graficos
+plt.tight_layout()
+plt.show()
+

@@ -1,0 +1,86 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define a frequencia de amostragem e o intervalo de tempo
+frequencia_amostragem = 40000
+tempo = np.linspace(0, 1.0, frequencia_amostragem, endpoint=False)
+
+# Cria um sinal de voz simulado com tres componentes de frequencia
+voz_original = (
+    1.0 * np.sin(2 * np.pi * 300 * tempo) +
+    0.7 * np.sin(2 * np.pi * 1200 * tempo) +
+    0.4 * np.sin(2 * np.pi * 3200 * tempo)
+)
+
+# Define a frequencia da portadora utilizada na modulacao
+frequencia_portadora = 10000
+
+# Realiza a modulacao do sinal de voz
+voz_modulada = voz_original * np.cos(
+    2 * np.pi * frequencia_portadora * tempo
+)
+
+# Calcula as frequencias presentes nos sinais
+frequencias = np.fft.fftfreq(
+    len(tempo),
+    d=1 / frequencia_amostragem
+)
+
+# Seleciona somente as frequencias positivas
+frequencias_positivas = frequencias >= 0
+
+# Calcula o espectro do sinal de voz original
+espectro_voz = (
+    2 * np.abs(np.fft.fft(voz_original)[frequencias_positivas])
+    / len(tempo)
+)
+
+# Calcula o espectro do sinal de voz modulado
+espectro_modulado = (
+    2 * np.abs(np.fft.fft(voz_modulada)[frequencias_positivas])
+    / len(tempo)
+)
+
+# Cria dois graficos para comparar os espectros
+fig, graficos = plt.subplots(2, 1)
+
+fig.suptitle(
+    "Aula 03 - Exps. 1 e 2: Espectro da Voz "
+    "(Banda Base vs. Modulado)"
+)
+
+# Primeiro grafico: espectro da voz original
+graficos[0].plot(
+    frequencias[frequencias_positivas],
+    espectro_voz,
+    color='blue'
+)
+
+graficos[0].set_title("Espectro Original (Banda Base)")
+graficos[0].set_xlim(0, 16000)
+graficos[0].set_ylabel("Magnitude")
+
+# Segundo grafico: espectro da voz apos a modulacao
+graficos[1].plot(
+    frequencias[frequencias_positivas],
+    espectro_modulado,
+    color='darkgreen'
+)
+
+graficos[1].set_title(
+    f"Espectro Modulado em fc = {frequencia_portadora} Hz"
+)
+
+graficos[1].set_xlim(0, 16000)
+graficos[1].set_xlabel("Frequencia (Hz)")
+graficos[1].set_ylabel("Magnitude")
+
+# Organiza e apresenta os graficos
+plt.tight_layout()
+plt.show()
+

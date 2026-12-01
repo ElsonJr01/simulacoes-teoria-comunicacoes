@@ -1,0 +1,72 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define a frequencia de amostragem e o intervalo de tempo
+frequencia_amostragem = 10000
+tempo = np.linspace(0, 0.03, int(frequencia_amostragem * 0.03), endpoint=False)
+
+# Gera o sinal original com frequencia de 150 Hz
+sinal_original = np.sin(2 * np.pi * 150 * tempo)
+
+# Calcula a potencia do sinal original
+potencia_sinal = np.mean(sinal_original ** 2)
+
+# Define os valores de SNR que serao utilizados na simulacao
+valores_snr_db = [30, 10, 0]
+
+# Cria os graficos para comparar os diferentes niveis de ruido
+fig, graficos = plt.subplots(
+    len(valores_snr_db), 1, figsize=(10, 8), sharex=True
+)
+
+fig.suptitle("Aula 01 - Exp. 3: Impacto da SNR na Forma de Onda")
+
+# Percorre cada valor de SNR para gerar um sinal com ruido
+for indice, snr_db in enumerate(valores_snr_db):
+
+    # Converte a SNR de decibeis para escala linear
+    snr_linear = 10 ** (snr_db / 10)
+
+    # Calcula a potencia do ruido com base na SNR escolhida
+    potencia_ruido = potencia_sinal / snr_linear
+
+    # Gera um ruido aleatorio com a potencia calculada
+    ruido = np.sqrt(potencia_ruido) * np.random.randn(len(tempo))
+
+    # Adiciona o ruido ao sinal original
+    sinal_com_ruido = sinal_original + ruido
+
+    # Mostra o sinal com ruido no grafico
+    graficos[indice].plot(
+        tempo * 1000,
+        sinal_com_ruido,
+        color='teal',
+        label="Sinal + Ruido"
+    )
+
+    # Mostra o sinal original para facilitar a comparacao
+    graficos[indice].plot(
+        tempo * 1000,
+        sinal_original,
+        color='black',
+        linestyle='--',
+        label="Sinal Limpo"
+    )
+
+    # Identifica o valor de SNR utilizado em cada grafico
+    graficos[indice].set_title(f"SNR = {snr_db} dB")
+    graficos[indice].set_ylabel("Amplitude")
+    graficos[indice].legend(loc="upper right")
+
+# Define o nome do eixo horizontal
+graficos[-1].set_xlabel("Tempo (ms)")
+
+# Organiza e apresenta os graficos
+plt.tight_layout()
+plt.show()
+

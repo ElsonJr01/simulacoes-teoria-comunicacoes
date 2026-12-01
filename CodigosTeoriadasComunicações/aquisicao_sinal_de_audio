@@ -1,0 +1,40 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define a frequencia de amostragem e o intervalo de tempo
+frequencia_amostragem = 8000
+tempo = np.linspace(0, 0.05, int(frequencia_amostragem * 0.05), endpoint=False)
+
+# Cria o grafico para mostrar as diferentes aquisicoes
+plt.figure(figsize=(10, 5))
+
+# Realiza tres aquisicoes do mesmo sinal, com pequenas variacoes
+for numero_aquisicao in range(1, 4):
+
+    # Gera pequenas variacoes aleatorias na fase e na intensidade do sinal
+    fase = np.random.uniform(-0.3, 0.3)
+    ganho = np.random.uniform(0.85, 1.15)
+
+    # Adiciona um ruido de fundo para simular condicoes reais
+    ruido = 0.08 * np.random.randn(len(tempo))
+
+    # Gera o sinal de audio com as variacoes e o ruido
+    sinal = ganho * np.sin(2 * np.pi * 120 * tempo + fase) + ruido
+
+    # Adiciona o sinal ao grafico
+    plt.plot(tempo * 1000, sinal, label=f"Aquisicao #{numero_aquisicao}")
+
+# Ajusta os detalhes do grafico
+plt.title("Aula 02 - Exp. 1: Multiplas Aquisicoes de Sinal de Audio")
+plt.xlabel("Tempo (ms)")
+plt.ylabel("Amplitude")
+plt.legend()
+plt.tight_layout()
+
+# Exibe o resultado
+plt.show()

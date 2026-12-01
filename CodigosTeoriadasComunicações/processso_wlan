@@ -1,0 +1,67 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Configuracoes iniciais dos graficos
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['axes.grid'] = True
+
+# Define as distancias entre o transmissor e o receptor
+distancias = np.linspace(1, 100, 100)
+
+# Define a potencia inicial de transmissao em dBm
+potencia_transmissao = 20.0
+
+# Define a perda de sinal considerando uma distancia de referencia de 1 metro
+perda_referencia = 40.0
+
+# Define o fator de perda do sinal durante a propagacao
+fator_perda = 3.0
+
+# Calcula a potencia recebida em dBm para cada distancia
+potencia_recebida_dbm = (
+    potencia_transmissao -
+    (perda_referencia + 10 * fator_perda * np.log10(distancias))
+)
+
+# Converte a potencia recebida de dBm para miliwatts
+potencia_recebida_mw = 10 ** (potencia_recebida_dbm / 10)
+
+# Cria dois graficos para visualizar a perda de potencia
+fig, graficos = plt.subplots(2, 1, sharex=True)
+
+fig.suptitle("Aula 01 - Exp. 4: Potencia Recebida Wi-Fi vs. Distancia")
+
+# Primeiro grafico: potencia recebida em dBm
+graficos[0].plot(
+    distancias,
+    potencia_recebida_dbm,
+    color='purple'
+)
+
+# Adiciona uma linha indicando o limite de referencia de -70 dBm
+graficos[0].axhline(
+    -70,
+    color='red',
+    linestyle='--',
+    label="Limiar (-70 dBm)"
+)
+
+graficos[0].set_title("Potencia Recebida (dBm)")
+graficos[0].set_ylabel("dBm")
+graficos[0].legend()
+
+# Segundo grafico: potencia recebida convertida para mW
+graficos[1].plot(
+    distancias,
+    potencia_recebida_mw,
+    color='darkorange'
+)
+
+graficos[1].set_title("Potencia Recebida (mW)")
+graficos[1].set_xlabel("Distancia (m)")
+graficos[1].set_ylabel("mW")
+
+# Organiza e apresenta os graficos
+plt.tight_layout()
+plt.show()
